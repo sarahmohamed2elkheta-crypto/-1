@@ -1,0 +1,66 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font:18px/1.7 Tajawal,sans-serif;color:#fff;background:radial-gradient(circle at 15% 10%,#5b2a9e,transparent 55%),radial-gradient(circle at 90% 80%,#0b7c86,transparent 50%),#0c1247}
+#app{max-width:760px;margin:auto;padding:16px;text-align:center}h1,h2{font-family:Lalezar,Tajawal;font-weight:400;margin:.2em}h1{font-size:clamp(34px,9vw,58px);color:#ffd86b;text-shadow:0 0 24px #ff5fa8}
+.card{background:#ffffff17;border:2px solid #ffffff33;border-radius:24px;padding:20px;margin:14px 0;animation:in .4s}@keyframes in{from{opacity:0;transform:scale(.96)}}
+button{font:700 18px Tajawal;color:#fff;background:linear-gradient(120deg,#ff4f9a,#7b4dff);border:0;border-radius:40px;padding:11px 26px;margin:6px;cursor:pointer;box-shadow:0 6px 20px #ff4f9a55}button:disabled{opacity:.5}
+.opt{display:block;width:100%;margin:8px 0;background:#ffffff14;border:2px solid #ffffff44;border-radius:16px}.opt.on{border-color:#3df5e0;background:#3df5e033}
+input,textarea,select{font:18px Tajawal;width:100%;padding:12px;margin:6px 0;border-radius:14px;border:2px solid #3df5e0;background:#fff;color:#14163d}
+.q{white-space:pre-wrap;font-size:20px}.bar{height:14px;background:#ffffff22;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:#3df5e0;transition:.5s}
+.stop{width:82%;margin:0 0 0 auto;border-radius:60px}.stop:nth-child(even){margin:0 auto 0 0}.stop.lock{opacity:.45}.path{font-size:28px;line-height:1.2}
+.good{box-shadow:0 0 45px #3dff9a;border-color:#3dff9a}.bad{box-shadow:0 0 30px #ff6b6b99;border-color:#ff8a8a}.big{font-size:70px;animation:pop .7s}@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.3)}}
+.row{display:flex;justify-content:space-between;gap:8px;text-align:right}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #fff3;padding:7px}.wrap{overflow-x:auto}
+.fx{position:fixed;top:-30px;pointer-events:none;animation:fall 3s linear forwards}@keyframes fall{to{transform:translateY(110vh) rotate(500deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><div id="app">جاري تحميل رحلة الإنقاذ...</div>
+<script>
+const GAME='تحدي أبطال الأسبوع',TAG='#رحلة_الإنقاذ_مع_منصة_الخطة',STAGES=['الدراسات الاجتماعية','اللغة العربية','اللغة الإنجليزية'],app=document.getElementById('app');
+let S=null,C={},tick,pw='',mute=localStorageGet('mute')==='1';
+function localStorageGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function keep(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const time=s=>Math.floor(s/60)+' د '+(s%60)+' ث';
+const api=(a,d)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no).api(a,d));
+async function call(a,d){try{return await api(a,d)}catch(e){if(/NOPLAYER/.test(e.message)){keep('pid','');S=null;home()}else alert(e.message.replace('Error: ',''));throw e}}
+function beep(notes){if(mute||!C.sound)return;const a=window.ac||(window.ac=new AudioContext());notes.forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g).connect(a.destination);o.start(a.currentTime+i*.13);o.stop(a.currentTime+i*.13+.12)})}
+function party(){for(let i=0;i<50;i++){const e=document.createElement('span');e.className='fx';e.textContent=['⭐','✨','🔷','🎉','💜'][i%5];e.style.left=Math.random()*100+'%';e.style.animationDelay=Math.random()+'s';document.body.append(e);setTimeout(()=>e.remove(),4200)}}
+function show(html){clearInterval(tick);app.innerHTML=`<h1>${GAME}</h1><div dir="rtl">${TAG}</div>${html}<p><button onclick="board()">لوحة الأبطال</button><button onclick="share()">شارك المسابقة</button>${C.sound?`<button onclick="mute=!mute;keep('mute',mute?'1':'0');this.textContent=mute?'🔇':'🔊'">${mute?'🔇':'🔊'}</button>`:''}<button onclick="adminLogin()">⚙️</button></p>`;scrollTo(0,0)}
+function share(){const u=window.SHARE;navigator.clipboard?.writeText(`${GAME}\n${TAG}\n${u}`).catch(()=>{});prompt('انسخ رابط المسابقة',u)}
+function home(){show(`<div class="card"><div class="big">🚀</div><p>رحلتك بدأت! استعد لخوض التحدي، اجمع النقاط، وأثبت إنك تستحق تكون من أبطال الأسبوع!</p><p>3 مراحل و15 سؤال. الترتيب بأسبقية إنهاء التحدي.</p>${C.open?'<input id="nm" placeholder="اكتب اسمك الثلاثي" maxlength="50"><button id="go">ابدأ التحدي</button>':'<h2>المسابقة مقفولة دلوقتي</h2>'}</div>`);
+ const b=document.getElementById('go');if(b)b.onclick=async()=>{b.disabled=true;try{S=await call('register',{name:nm.value});keep('pid',S.id);party();map()}catch(e){b.disabled=false}}}
+function map(){if(S.done)return final();const cur=Math.floor(S.i/5);
+ show(`<h2>خريطة رحلة الإنقاذ</h2><p>${esc(S.name)} · نقاطك ${S.score} من 150</p>${STAGES.map((n,k)=>`${k?'<div class="path">⋮</div>':''}<div class="card stop ${k>cur?'lock':''} ${k===cur?'good':''}"><h2>${['🏛️','📜','🌍'][k]} المرحلة ${k+1}: ${n}</h2><div>5 أسئلة · ${k<cur?'✅ مكتملة':k===cur?'مفتوحة ('+S.i%5+'/5)':'🔒 مقفولة'}</div></div>`).join('')}<button onclick="ask()">كمّل الرحلة</button>`)}
+async function ask(){const q=await call('question',{id:S.id});if(q.id){S=q;return map()}
+ const en=q.i>=10,n=q.i%5+1;let pick='';
+ const body=q.o?q.o.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o)}</button>`).join(''):q.t==='multi'?`<p><b>Word bank:</b> ${esc(q.bank)}</p>`+[1,2,3,4].map(k=>`<input class="ans" placeholder="(${k})" autocomplete="off">`).join(''):`<textarea class="ans" rows="3" placeholder="${en?'Type your answer':'اكتب إجابتك'}"></textarea>`;
+ show(`<div class="card"><div class="row"><b>${STAGES[Math.floor(q.i/5)]}</b><span>سؤال ${n} من 5 (${q.i+1}/15)</span></div><div class="bar"><i style="width:${q.i/15*100}%"></i></div><h2 id="tm"></h2><div dir="${en?'ltr':'rtl'}"><p class="q">${esc(q.q)}</p>${body}</div><button id="send">تأكيد الإجابة</button></div>`);
+ const send=document.getElementById('send');
+ app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{app.querySelectorAll('.opt').forEach(x=>x.classList.remove('on'));b.classList.add('on');pick=q.o[b.dataset.k]});
+ const submit=async auto=>{const f=[...app.querySelectorAll('.ans')].map(x=>x.value),val=q.o?pick:q.t==='multi'?f:f[0];
+  if(!auto&&(q.t==='multi'?f.some(v=>!v.trim()):!String(val).trim()))return alert('اكتب أو اختار إجابتك الأول');
+  clearInterval(tick);send.disabled=true;try{const r=await call('answer',{id:S.id,i:q.i,val});S=r.state;r.answer===undefined?map():feedback(r)}catch(e){send.disabled=false}};
+ send.onclick=()=>submit(false);
+ if(q.left!==null){let left=q.left;const t=()=>{tm.textContent='⏳ '+Math.max(0,left);if(left--<=0){clearInterval(tick);submit(true)}};tick=setInterval(t,1000);t()}}
+function feedback(r){const [cls,icon,msg]=r.ok===true?['good','🌟','ممتاز! إجابة صحيحة! +10']:r.ok===false?['bad','💪','حاول مرة تانية في التحدي الجاي!']:['','🕵️','إجابتك اتبعتت للمشرف للمراجعة'];
+ if(r.ok)beep([660,880]);
+ show(`<div class="card ${cls}"><div class="big">${icon}</div><h2>${msg}</h2>${r.late?'<p>الوقت خلص</p>':''}${r.ok===true?'':`<p>الإجابة الصحيحة:</p><p class="q" dir="auto">${esc(r.answer)}</p>`}<p>نقاطك ${S.score} من 150</p><button id="nx">كمّل</button></div>`);
+ nx.onclick=()=>S.i%5===0?stageDone():ask()}
+function stageDone(){const k=S.i/5-1,m=S.marks.slice(k*5,k*5+5),ok=m.filter(x=>x===true).length,w=m.filter(x=>x===null).length;party();beep([523,659,784]);
+ show(`<div class="card good"><div class="big">🏅</div><h2>مبروك! خلصت مرحلة ${STAGES[k]}!</h2><p>نقاط المرحلة: ${ok*10} من 50 · إجابات صحيحة: ${ok}${w?' · قيد المراجعة: '+w:''}</p><p>وسام: بطل ${STAGES[k]}</p>${k<2?`<h2>🔓 فتحت المرحلة ${k+2}</h2>`:''}<button id="nx">كمّل</button></div>`);
+ nx.onclick=async()=>{if(S.done){party();beep([523,659,784,1047])}map()}}
+function final(){show(`<div class="card good"><div class="big">🏆</div><h2>وصلت لنهاية التحدي! رحلتك مع منصة الخطة مستمرة، واستحقاقك للإنجاز هو بداية مغامرة جديدة!</h2><p>${esc(S.name)}</p><h2>ترتيبك: ${S.rank}</h2><p>${S.score} من 150 · إجابات صحيحة: ${S.marks.filter(x=>x===true).length} من 15 · الوقت: ${time(S.secs)}</p><button onclick="cert()">حمّل الشهادة PDF</button></div>`)}
+async function cert(){S=await call('state',{id:S.id});await document.fonts.load('60px Lalezar',GAME);const c=document.createElement('canvas');c.width=1600;c.height=1130;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,1600,1130);g.addColorStop(0,'#0c1247');g.addColorStop(.6,'#4a2390');g.addColorStop(1,'#0b7c86');x.fillStyle=g;x.fillRect(0,0,1600,1130);
+ x.strokeStyle=['#ffd86b','#dfe6f2','#e59a5c'][S.rank-1]||'#3df5e0';x.lineWidth=14;x.strokeRect(40,40,1520,1050);x.lineWidth=3;x.strokeRect(68,68,1464,994);x.textAlign='center';x.direction='rtl';x.fillStyle='#fff';
+ const w=(t,y,s,col)=>{x.font=s+'px Lalezar, Tajawal';x.fillStyle=col||'#fff';x.fillText(t,800,y,1350)};
+ w(['🥇','🥈','🥉'][S.rank-1]||'🏆',230,130);w(GAME,360,90,'#ffd86b');w(TAG,430,40);w(S.title,540,64,'#3df5e0');w(S.name,690,100);w('الترتيب النهائي: '+S.rank,810,48);w('النتيجة: '+S.score+' من 150',890,48);w('تاريخ المسابقة: '+new Date(S.done).toLocaleDateString('ar-EG'),970,38);
+ const p=new jspdf.jsPDF({orientation:'landscape',unit:'px',format:[1600,1130],hotfixes:['px_scaling']});p.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,1600,1130);p.save('certificate.pdf')}
+async function board(){const draw=async()=>{const l=await call('board');rows.innerHTML=l.map(p=>`<tr><td>${['🥇','🥈','🥉'][p.rank-1]||p.rank}</td><td>${esc(p.name)}</td><td>${p.score}</td><td>${time(p.secs)}</td><td>${p.title}</td></tr>`).join('')||'<tr><td colspan="5">لسه مفيش أبطال، كن أول واحد!</td></tr>'};
+ show(`<div class="card wrap"><h2>لوحة الأبطال</h2><table><thead><tr><th>الترتيب</th><th>الاسم</th><th>النقاط</th><th>الوقت</th><th>اللقب</th></tr></thead><tbody id="rows"></tbody></table><button onclick="S?map():home()">رجوع</button></div>`);await draw();tick=setInterval(draw,10000)}
+function adminLogin(){show(`<div class="card"><h2>لوحة المشرف</h2><input id="pw1" type="password" placeholder="كلمة السر"><button onclick="pw=pw1.value;admin()">دخول</button></div>`)}
+async function admin(extra){const r=await call('admin',Object.assign({pw},extra));C=r.cfg;window.R=r;const k=(id,l)=>`<label><input type="checkbox" id="${id}" style="width:auto" ${C[id.slice(1)]?'checked':''}> ${l}</label> `;
+ show(`<div class="card">${k('copen','المسابقة مفتوحة')}${k('ctimer','التايمر')}${k('csound','الصوت')}<input id="csecs" type="number" value="${C.secs}" aria-label="ثواني لكل سؤال"><button onclick="admin({op:'cfg',cfg:{open:copen.checked,timer:ctimer.checked,sound:csound.checked,secs:csecs.value}})">حفظ الإعدادات</button><button onclick="csv()">تصدير النتائج</button><button onclick="const t=prompt('اكتب RESET لمسح كل النتائج');if(t==='RESET')admin({op:'reset',confirm:t})">إعادة المسابقة</button><button onclick="admin()">تحديث</button></div>${r.players.map(p=>`<details class="card"><summary>${esc(p.name)} · ${p.score} نقطة · ${p.rank?'ترتيب '+p.rank+' · '+new Date(p.done).toLocaleString('ar-EG'):'مرحلة '+(Math.floor(p.i/5)+1)+' ('+p.i+'/15)'}${p.marks.includes(null)?' · 🕵️ محتاج مراجعة':''}</summary>${p.answers.map((a,i)=>`<div class="card"><p class="q" dir="auto">${i+1}. ${esc(r.questions[i].q)}</p><p dir="auto"><b>إجابة الطالب:</b> ${esc([].concat(a.v).join(' / '))}</p><p dir="auto"><b>النموذجية:</b> ${esc([].concat(r.questions[i].a).join(' / '))}</p><p>${a.ok===true?'✅ صحيحة':a.ok===false?'❌ خاطئة':'⏳ قيد المراجعة'}</p>${[1,0].map(v=>`<button onclick="admin({op:'review',id:'${p.id}',i:${i},ok:${!!v}})">${v?'صح':'غلط'}</button>`).join('')}</div>`).join('')}</details>`).join('')}`)}
+function csv(){const cell=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';const rows=[['الترتيب','الاسم','النقاط','المجاب','وقت الإنهاء'],...R.players.map(p=>[p.rank||'',p.name,p.score,p.i,p.done?new Date(p.done).toISOString():''])];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\n')],{type:'text/csv'}));a.download='results.csv';a.click()}
+(async()=>{C=await call('config');window.SHARE=await new Promise(r=>google.script.run.withSuccessHandler(r).shareUrl());const id=localStorageGet('pid');if(id){S=await call('state',{id});map()}else home()})();
+</script></body></html>
